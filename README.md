@@ -26,6 +26,6 @@ This project aims to automate initial code review using static analysis and AI-b
 
 ### AI & Analysis
 - Python AST
-- LLM integration
+- AI-assisted code analysis (planned)
 
 ## Project Structure
