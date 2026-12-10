@@ -6,7 +6,7 @@ An AI-powered code review assistant that analyzes source code, identifies potent
 
 Developers spend significant time manually reviewing code quality, identifying bugs, and following best practices.
 
-This project aims to automate initial code review using static analysis and AI-based suggestions.
+This project is being developed to automate initial code review using static analysis, with AI-powered suggestions planned as a future enhancement.
 
 ## Features
 
