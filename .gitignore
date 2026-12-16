@@ -1,10 +1,10 @@
-## Future Improvements
+# Python cache
+__pycache__/
+*.pyc
 
-- GitHub repository integration
-- Automated pull request reviews
-- Security vulnerability detection
-- AI-powered refactoring suggestions
+# Virtual environment
+venv/
+.env
 
-## Author
-
-Indhu B
+# VS Code
+.vscode/
