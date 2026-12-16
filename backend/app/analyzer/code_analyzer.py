@@ -12,6 +12,7 @@ def analyze_code(source_code):
         return [
             {
                 "type": "syntax_error",
+                "line": e.lineno,
                 "message": str(e)
             }
         ]
@@ -49,6 +50,7 @@ def analyze_code(source_code):
                 issues.append(
                     {
                         "type": "complex_function",
+                        "line": node.lineno,
                         "message": f"Function '{node.name}' is too long"
                     }
                 )
@@ -60,6 +62,7 @@ def analyze_code(source_code):
                 issues.append(
                     {
                         "type": "missing_docstring",
+                        "line": node.lineno,
                         "message": f"Function '{node.name}' has no docstring"
                     }
                 )
@@ -75,6 +78,7 @@ def analyze_code(source_code):
                     issues.append(
                         {
                             "type": "variable_check",
+                            "line": node.lineno,
                             "message": f"Variable '{target.id}' should be reviewed"
                         }
                     )
