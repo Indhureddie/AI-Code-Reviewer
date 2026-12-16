@@ -16,90 +16,81 @@ def analyze_code(source_code):
             }
         ]
 
+    imported_names = set()
+    used_names = set()
 
-    class CodeAnalyzer(ast.NodeVisitor):
+    for node in ast.walk(tree):
 
-        def visit_FunctionDef(self, node):
+        # Check imports
+        if isinstance(node, ast.Import):
 
-            # Check long functions
+            for item in node.names:
+                imported_names.add(item.asname or item.name)
+
+
+        if isinstance(node, ast.ImportFrom):
+
+            for item in node.names:
+                imported_names.add(item.asname or item.name)
+
+
+        # Track used names
+        if isinstance(node, ast.Name):
+
+            used_names.add(node.id)
+
+
+        # Check functions
+        if isinstance(node, ast.FunctionDef):
+
+            # Long function check
             if len(node.body) > 10:
+
                 issues.append(
                     {
                         "type": "complex_function",
-                        "line": node.lineno,
                         "message": f"Function '{node.name}' is too long"
                     }
                 )
 
 
-            # Check missing docstring
+            # Missing docstring check
             if ast.get_docstring(node) is None:
+
                 issues.append(
                     {
                         "type": "missing_docstring",
-                        "line": node.lineno,
-                        "message": f"Function '{node.name}' has no documentation"
+                        "message": f"Function '{node.name}' has no docstring"
                     }
                 )
 
 
-            self.generic_visit(node)
+        # Check variables
+        if isinstance(node, ast.Assign):
 
-
-        def visit_ExceptHandler(self, node):
-
-            # Detect bare except
-            if node.type is None:
-
-                issues.append(
-                    {
-                        "type": "bad_exception_handling",
-                        "line": node.lineno,
-                        "message": "Avoid using bare except blocks"
-                    }
-                )
-
-
-            self.generic_visit(node)
-
-
-        def visit_Assign(self, node):
-
-            # Track assigned variables
             for target in node.targets:
 
                 if isinstance(target, ast.Name):
 
-                    variable_name = target.id
-
-                    used = False
-
-                    for child in ast.walk(tree):
-
-                        if (
-                            isinstance(child, ast.Name)
-                            and child.id == variable_name
-                            and isinstance(child.ctx, ast.Load)
-                        ):
-                            used = True
+                    issues.append(
+                        {
+                            "type": "variable_check",
+                            "message": f"Variable '{target.id}' should be reviewed"
+                        }
+                    )
 
 
-                    if not used:
+    # Check unused imports
+    for imported in imported_names:
 
-                        issues.append(
-                            {
-                                "type": "unused_variable",
-                                "line": node.lineno,
-                                "message": f"Variable '{variable_name}' is assigned but never used"
-                            }
-                        )
+        if imported not in used_names:
 
-
-            self.generic_visit(node)
-
-
-    analyzer = CodeAnalyzer()
-    analyzer.visit(tree)
+            issues.append(
+                {
+                    "type": "unused_import",
+                    "message": f"Import '{imported}' is unused"
+                }
+            )
 
 
     return issues
