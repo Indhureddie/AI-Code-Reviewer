@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
+
 from app.core.database import get_db
 from app.models.db_models import Issue, Project, Review
 from app.schemas.review import (
@@ -15,6 +16,8 @@ from app.schemas.review import (
     Severity,
 )
 from app.services.analyzer import analyze_python_code
+from app.services.ai_service import generate_ai_explanation
+
 
 router = APIRouter(prefix="/api/v1", tags=["Code Review"])
 
@@ -51,6 +54,7 @@ def review_code(
     db: Session = Depends(get_db),
 ) -> ReviewResponse:
     """Analyze Python code, save the review and issues to PostgreSQL, and return the report."""
+
     if payload.project_id is not None:
         project = db.get(Project, payload.project_id)
         if project is None:
@@ -66,7 +70,6 @@ def review_code(
         max_complexity=payload.max_complexity,
     )
 
-    # Save parent review and all child issues in a single database transaction.
     review_row = Review(
         project_id=payload.project_id,
         filename=analysis.filename,
@@ -90,11 +93,15 @@ def review_code(
             for item in analysis.issues
         ],
     )
+
     db.add(review_row)
     db.commit()
     db.refresh(review_row)
 
-    sorted_issues = sorted(review_row.issues, key=lambda item: (item.line, item.rule))
+    sorted_issues = sorted(
+        review_row.issues,
+        key=lambda item: (item.line, item.rule),
+    )
 
     return ReviewResponse(
         review_id=review_row.id,
@@ -107,22 +114,58 @@ def review_code(
     )
 
 
+@router.post("/issues/{issue_id}/explain")
+def explain_issue(
+    issue_id: int,
+    db: Session = Depends(get_db),
+) -> dict[str, str]:
+    """Generate and save an AI explanation for a detected issue."""
+
+    issue = db.get(Issue, issue_id)
+
+    if issue is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Issue {issue_id} not found.",
+        )
+
+    explanation = generate_ai_explanation(
+        issue_title=issue.rule,
+        issue_description=issue.message,
+        suggestion=issue.suggestion,
+        code_snippet="",
+    )
+
+    issue.ai_explanation = explanation
+
+    db.commit()
+    db.refresh(issue)
+
+    return {
+        "issue_id": str(issue.id),
+        "ai_explanation": explanation,
+    }
+
+
 @router.get("/reviews", response_model=list[ReviewHistoryItem])
 def list_reviews(
     project_id: int | None = Query(default=None, description="Filter reviews by project ID."),
-    limit: int = Query(default=20, ge=1, le=100, description="Maximum number of reviews to return."),
+    limit: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_db),
 ) -> list[ReviewHistoryItem]:
     """Return past code reviews ordered from newest to oldest."""
+
     stmt = (
         select(Review)
         .order_by(Review.created_at.desc(), Review.id.desc())
         .limit(limit)
     )
+
     if project_id is not None:
         stmt = stmt.where(Review.project_id == project_id)
 
     reviews = db.scalars(stmt).all()
+
     return [
         ReviewHistoryItem(
             review_id=row.id,
@@ -141,20 +184,27 @@ def get_review(
     review_id: int,
     db: Session = Depends(get_db),
 ) -> ReviewDetailResponse:
-    """Return full details of one saved review including source code and issues."""
+    """Return full details of one saved review."""
+
     stmt = (
         select(Review)
         .where(Review.id == review_id)
         .options(selectinload(Review.issues))
     )
+
     review = db.scalar(stmt)
+
     if review is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Review {review_id} not found.",
         )
 
-    sorted_issues = sorted(review.issues, key=lambda item: (item.line, item.rule))
+    sorted_issues = sorted(
+        review.issues,
+        key=lambda item: (item.line, item.rule),
+    )
+
     return ReviewDetailResponse(
         review_id=review.id,
         project_id=review.project_id,
@@ -168,9 +218,14 @@ def get_review(
 
 
 @router.delete("/reviews/{review_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_review(review_id: int, db: Session = Depends(get_db)) -> Response:
-    """Delete a saved review and all of its associated issues."""
+def delete_review(
+    review_id: int,
+    db: Session = Depends(get_db),
+) -> Response:
+    """Delete a saved review and its issues."""
+
     review = db.get(Review, review_id)
+
     if review is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -179,4 +234,5 @@ def delete_review(review_id: int, db: Session = Depends(get_db)) -> Response:
 
     db.delete(review)
     db.commit()
+
     return Response(status_code=status.HTTP_204_NO_CONTENT)
