@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.health import router as health_router
+from app.api.issues import router as issues_router
 from app.api.projects import router as projects_router
 from app.api.review import router as review_router
 from app.api.users import router as users_router
@@ -52,6 +53,7 @@ app.include_router(health_router)
 app.include_router(users_router)
 app.include_router(projects_router)
 app.include_router(review_router)
+app.include_router(issues_router)
 
 
 @app.get("/", tags=["Root"])
@@ -66,4 +68,5 @@ def read_root() -> dict[str, str]:
         "reviews": "/api/v1/reviews",
         "users": "/api/v1/users",
         "projects": "/api/v1/projects",
+        "ai_explanations": "/api/v1/issues/{issue_id}/explain",
     }

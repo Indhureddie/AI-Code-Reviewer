@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   checkHealth,
   deleteReview,
+  clearReviews,
   fetchReviewDetail,
   fetchReviews,
   submitReview,
@@ -26,6 +27,7 @@ export default function App() {
 
   async function loadHistory() {
     setIsLoadingHistory(true);
+
     try {
       const items = await fetchReviews(20);
       setHistory(items);
@@ -46,12 +48,14 @@ export default function App() {
         setApiStatus("offline");
       }
     }
+
     bootstrap();
   }, []);
 
   async function handleSubmitReview() {
     setError("");
     setIsSubmitting(true);
+
     try {
       const result = await submitReview({
         code,
@@ -59,6 +63,7 @@ export default function App() {
         max_function_lines: maxFunctionLines,
         max_complexity: maxComplexity,
       });
+
       setCurrentReview(result);
       setApiStatus("online");
       await loadHistory();
@@ -71,8 +76,10 @@ export default function App() {
 
   async function handleSelectHistory(reviewId) {
     setError("");
+
     try {
       const detail = await fetchReviewDetail(reviewId);
+
       setCurrentReview(detail);
       setCode(detail.source_code);
       setFilename(detail.filename);
@@ -83,14 +90,32 @@ export default function App() {
 
   async function handleDeleteHistory(reviewId) {
     setError("");
+
     try {
       await deleteReview(reviewId);
-      setHistory((prev) => prev.filter((item) => item.review_id !== reviewId));
+
+      setHistory((prev) =>
+        prev.filter((item) => item.review_id !== reviewId)
+      );
+
       if (currentReview?.review_id === reviewId) {
         setCurrentReview(null);
       }
     } catch (err) {
       setError(`Could not delete review #${reviewId}: ${err.message}`);
+    }
+  }
+
+  async function handleClearHistory() {
+    setError("");
+
+    try {
+      await clearReviews();
+
+      setHistory([]);
+      setCurrentReview(null);
+    } catch (err) {
+      setError(`Could not clear history: ${err.message}`);
     }
   }
 
@@ -101,6 +126,7 @@ export default function App() {
           <span className="brand-icon" aria-hidden="true">
             &lt;/&gt;
           </span>
+
           <div>
             <h1>AI-Assisted Code Review Platform</h1>
             <p className="muted small">
@@ -111,6 +137,7 @@ export default function App() {
 
         <span className={`status-pill status-${apiStatus}`}>
           <span className="status-dot" />
+
           {apiStatus === "online"
             ? "API Online"
             : apiStatus === "offline"
@@ -125,6 +152,7 @@ export default function App() {
           selectedId={currentReview?.review_id ?? null}
           onSelect={handleSelectHistory}
           onDelete={handleDeleteHistory}
+          onClear={handleClearHistory}
           onRefresh={loadHistory}
           isLoading={isLoadingHistory}
         />

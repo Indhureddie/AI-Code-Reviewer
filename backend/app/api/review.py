@@ -243,3 +243,11 @@ def delete_review(
     db.commit()
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.delete("/reviews")
+def clear_reviews(db: Session = Depends(get_db)):
+    db.query(Review).delete()
+    db.commit()
+
+    return {"message": "All reviews cleared"}

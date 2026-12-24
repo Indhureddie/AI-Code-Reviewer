@@ -7,7 +7,7 @@ function formatRuleName(rule) {
 
 export default function ReviewResults({ review }) {
     const [explainingIssueId, setExplainingIssueId] = useState(null);
-    const [localIssues, setLocalIssues] = useState(null);
+    const [localIssues, setLocalIssues] = useState(review?.issues || []);
 
     if (!review) {
         return (
@@ -30,7 +30,7 @@ export default function ReviewResults({ review }) {
         created_at: createdAt,
     } = review;
 
-    const displayedIssues = localIssues || issues;
+    const displayedIssues = localIssues.length > 0 ? localIssues : issues;
 
     async function handleExplain(issueId) {
         setExplainingIssueId(issueId);
@@ -39,7 +39,7 @@ export default function ReviewResults({ review }) {
             const response = await explainIssue(issueId);
 
             setLocalIssues((previous) =>
-                displayedIssues.map((issue) =>
+                previous.map((issue) =>
                     issue.id === issueId
                         ? {
                             ...issue,

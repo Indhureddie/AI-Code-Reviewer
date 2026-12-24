@@ -41,7 +41,9 @@ class ReviewRequest(BaseModel):
         default=10,
         ge=2,
         le=50,
-        description="Flag functions whose cyclomatic complexity exceeds this value.",
+        description=(
+            "Flag functions whose cyclomatic complexity exceeds this value."
+        ),
     )
 
     @field_validator("code")
@@ -101,7 +103,7 @@ class ReviewHistoryItem(BaseModel):
 
 
 class ReviewDetailResponse(BaseModel):
-    """Detailed saved review including original source code and detected issues."""
+    """Detailed saved review including source code and detected issues."""
 
     review_id: int
     project_id: int | None = None
@@ -111,3 +113,12 @@ class ReviewDetailResponse(BaseModel):
     summary: ReviewSummary
     issues: list[CodeIssue]
     created_at: datetime
+
+
+class AIExplanationResponse(BaseModel):
+    """Response returned when generating or loading an AI explanation."""
+
+    issue_id: int
+    ai_explanation: str
+    model: str
+    cached: bool

@@ -4,15 +4,18 @@ const API_BASE_URL =
 async function parseErrorMessage(response) {
     try {
         const data = await response.json();
+
         if (typeof data.detail === "string") {
             return data.detail;
         }
+
         if (Array.isArray(data.detail) && data.detail.length > 0) {
             return data.detail[0].msg || "Validation failed.";
         }
     } catch {
         // Fall through to status text when response body is not JSON.
     }
+
     return `Request failed with status ${response.status}.`;
 }
 
@@ -57,6 +60,12 @@ export function fetchReviewDetail(reviewId) {
 
 export function deleteReview(reviewId) {
     return request(`/api/v1/reviews/${reviewId}`, {
+        method: "DELETE",
+    });
+}
+
+export function clearReviews() {
+    return request("/api/v1/reviews", {
         method: "DELETE",
     });
 }

@@ -3,6 +3,7 @@ export default function HistorySidebar({
     selectedId,
     onSelect,
     onDelete,
+    onClear,
     onRefresh,
     isLoading,
 }) {
@@ -13,14 +14,26 @@ export default function HistorySidebar({
                     <h2>Review History</h2>
                     <p className="muted small">{reviews.length} saved</p>
                 </div>
-                <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    onClick={onRefresh}
-                    disabled={isLoading}
-                >
-                    {isLoading ? "..." : "Refresh"}
-                </button>
+
+                <div className="sidebar-actions">
+                    <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={onRefresh}
+                        disabled={isLoading}
+                    >
+                        {isLoading ? "..." : "Refresh"}
+                    </button>
+
+                    <button
+                        type="button"
+                        className="btn btn-danger btn-sm"
+                        onClick={onClear}
+                        disabled={reviews.length === 0}
+                    >
+                        Clear
+                    </button>
+                </div>
             </div>
 
             {reviews.length === 0 ? (
@@ -31,6 +44,7 @@ export default function HistorySidebar({
                 <ul className="history-list">
                     {reviews.map((item) => {
                         const isActive = item.review_id === selectedId;
+
                         const countClass =
                             item.summary.high > 0
                                 ? "badge-high"
@@ -47,9 +61,13 @@ export default function HistorySidebar({
                                 onClick={() => onSelect(item.review_id)}
                             >
                                 <div className="history-item-top">
-                                    <span className="history-filename mono" title={item.filename}>
+                                    <span
+                                        className="history-filename mono"
+                                        title={item.filename}
+                                    >
                                         {item.filename}
                                     </span>
+
                                     <button
                                         type="button"
                                         className="delete-btn"
@@ -66,9 +84,14 @@ export default function HistorySidebar({
                                 <div className="history-item-meta">
                                     <span className={`badge ${countClass}`}>
                                         {item.summary.total_issues}{" "}
-                                        {item.summary.total_issues === 1 ? "issue" : "issues"}
+                                        {item.summary.total_issues === 1
+                                            ? "issue"
+                                            : "issues"}
                                     </span>
-                                    <span className="muted small">#{item.review_id}</span>
+
+                                    <span className="muted small">
+                                        #{item.review_id}
+                                    </span>
                                 </div>
 
                                 <p className="muted tiny">
