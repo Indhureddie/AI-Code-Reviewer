@@ -1,5 +1,6 @@
 """Pydantic schemas defining request and response formats for code reviews."""
 
+from datetime import datetime
 from enum import Enum
 from pydantic import BaseModel, Field, field_validator
 
@@ -26,6 +27,10 @@ class ReviewRequest(BaseModel):
         max_length=255,
         description="Optional filename shown in the review report.",
     )
+    project_id: int | None = Field(
+        default=None,
+        description="Optional project ID to link this review to.",
+    )
     max_function_lines: int = Field(
         default=30,
         ge=5,
@@ -51,12 +56,14 @@ class ReviewRequest(BaseModel):
 class CodeIssue(BaseModel):
     """A single issue detected by the static analyzer."""
 
+    id: int | None = None
     rule: str
     severity: Severity
     line: int
     column: int | None = None
     message: str
     suggestion: str
+    ai_explanation: str | None = None
 
 
 class ReviewSummary(BaseModel):
@@ -71,9 +78,36 @@ class ReviewSummary(BaseModel):
 
 
 class ReviewResponse(BaseModel):
-    """Full response returned by the code review endpoint."""
+    """Full response returned by POST /api/v1/review."""
 
+    review_id: int | None = None
+    project_id: int | None = None
+    created_at: datetime | None = None
     filename: str
     language: str = "python"
     summary: ReviewSummary
     issues: list[CodeIssue]
+
+
+class ReviewHistoryItem(BaseModel):
+    """Compact summary row returned in GET /api/v1/reviews."""
+
+    review_id: int
+    project_id: int | None = None
+    filename: str
+    language: str
+    summary: ReviewSummary
+    created_at: datetime
+
+
+class ReviewDetailResponse(BaseModel):
+    """Detailed saved review including original source code and detected issues."""
+
+    review_id: int
+    project_id: int | None = None
+    filename: str
+    language: str
+    source_code: str
+    summary: ReviewSummary
+    issues: list[CodeIssue]
+    created_at: datetime

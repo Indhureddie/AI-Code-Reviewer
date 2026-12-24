@@ -4,7 +4,9 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from app.api.health import router as health_router
+from app.api.projects import router as projects_router
 from app.api.review import router as review_router
+from app.api.users import router as users_router
 from app.core.config import settings
 from app.core.database import Base, engine
 from app.models import db_models  # noqa: F401 - registers ORM models on Base.metadata
@@ -27,6 +29,8 @@ app = FastAPI(
 
 # Register API route modules
 app.include_router(health_router)
+app.include_router(users_router)
+app.include_router(projects_router)
 app.include_router(review_router)
 
 
@@ -39,4 +43,7 @@ def read_root() -> dict[str, str]:
         "health": "/health",
         "db_health": "/health/db",
         "review": "/api/v1/review",
+        "reviews": "/api/v1/reviews",
+        "users": "/api/v1/users",
+        "projects": "/api/v1/projects",
     }
