@@ -2,7 +2,10 @@
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
 from app.api.health import router as health_router
 from app.api.projects import router as projects_router
 from app.api.review import router as review_router
@@ -26,6 +29,20 @@ app = FastAPI(
     debug=settings.debug,
     lifespan=lifespan,
 )
+
+
+# Allow React frontend (Vite dev server) to call this API.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 
 # Register API route modules
 app.include_router(health_router)
