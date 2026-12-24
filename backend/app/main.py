@@ -2,6 +2,7 @@
 
 from fastapi import FastAPI
 from app.api.health import router as health_router
+from app.api.review import router as review_router
 from app.core.config import settings
 
 app = FastAPI(
@@ -13,6 +14,7 @@ app = FastAPI(
 
 # Register API route modules
 app.include_router(health_router)
+app.include_router(review_router)
 
 
 @app.get("/", tags=["Root"])
@@ -22,4 +24,5 @@ def read_root() -> dict[str, str]:
         "message": f"Welcome to {settings.app_name}!",
         "docs": "/docs",
         "health": "/health",
+        "review": "/api/v1/review",
     }
