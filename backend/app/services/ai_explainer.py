@@ -5,10 +5,14 @@ import httpx
 from app.core.config import settings
 
 
-GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1/models"
+GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
 
 PLACEHOLDER_KEYS = {
     "",
+    "changeme",
+    "replace-me",
+    "your-api-key",
+    "your_gemini_api_key",
     "your_api_key_here",
     "paste_your_gemini_key_here",
 }
@@ -17,7 +21,7 @@ PLACEHOLDER_KEYS = {
 class AIExplainerError(Exception):
     """Raised when AI explanation generation fails."""
 
-    def __init__(self, message: str, status_code: int = 502) -> None:
+    def __init__(self, message: str, status_code: int = 500) -> None:
         super().__init__(message)
         self.message = message
         self.status_code = status_code
@@ -38,15 +42,15 @@ def extract_code_snippet(
     start = max(1, target_line - context_lines)
     end = min(len(lines), target_line + context_lines)
 
-    result = []
+    snippet_lines = []
 
     for line_number in range(start, end + 1):
         marker = ">" if line_number == target_line else " "
-        result.append(
-            f"{marker} {line_number:4d} | {lines[line_number - 1]}"
+        snippet_lines.append(
+            f"{marker}{line_number:5d} | {lines[line_number - 1]}"
         )
 
-    return "\n".join(result)
+    return "\n".join(snippet_lines)
 
 
 def build_explanation_prompt(
@@ -55,9 +59,9 @@ def build_explanation_prompt(
     severity: str,
     line: int,
     message: str,
-    code_snippet: str,
+    snippet: str,
 ) -> str:
-    """Create Gemini prompt."""
+    """Build Gemini prompt."""
 
     return f"""
 You are a senior Python software engineer mentoring a beginner developer.
@@ -80,14 +84,14 @@ Issue:
 {message}
 
 Code:
-{code_snippet}
+{snippet}
 
 Provide:
 1. Why this issue matters.
 2. How to fix it.
 3. Improved code example if useful.
 
-Keep the explanation beginner friendly and under 180 words.
+Keep the explanation beginner friendly.
 """
 
 
@@ -103,9 +107,10 @@ def generate_ai_explanation(
 
     api_key = settings.llm_api_key.strip()
 
-    if api_key.lower() in PLACEHOLDER_KEYS:
+    if not api_key or api_key.lower() in PLACEHOLDER_KEYS:
         raise AIExplainerError(
-            "LLM_API_KEY is not configured in .env.",
+            "LLM_API_KEY is not configured in .env. "
+            "Add a Google Gemini API key and restart the backend.",
             status_code=503,
         )
 
@@ -168,6 +173,18 @@ def generate_ai_explanation(
             "Could not reach AI provider.",
             status_code=502,
         ) from exc
+
+    if response.status_code == 429:
+        raise AIExplainerError(
+            "AI rate limit reached. Wait a few seconds and try again.",
+            status_code=429,
+        )
+
+    if response.status_code in (401, 403):
+        raise AIExplainerError(
+            "Invalid or unauthorized LLM_API_KEY.",
+            status_code=502,
+        )
 
     if response.status_code >= 400:
         raise AIExplainerError(

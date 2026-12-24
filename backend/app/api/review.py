@@ -19,7 +19,6 @@ from app.schemas.review import (
     Severity,
 )
 from app.services.analyzer import analyze_python_code
-from app.services.ai_service import generate_ai_explanation
 
 
 router = APIRouter(prefix="/api/v1", tags=["Code Review"])
@@ -115,41 +114,6 @@ def review_code(
         summary=_to_summary(review_row),
         issues=[_to_code_issue(item) for item in sorted_issues],
     )
-
-
-@router.post("/issues/{issue_id}/explain")
-def explain_issue(
-    issue_id: int,
-    db: Session = Depends(get_db),
-) -> dict[str, str]:
-    """Generate and save an AI explanation for a detected issue."""
-
-    issue = db.get(Issue, issue_id)
-
-    if issue is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Issue {issue_id} not found.",
-        )
-
-    review = issue.review
-
-    explanation = generate_ai_explanation(
-        issue_title=issue.rule,
-        issue_description=issue.message,
-        suggestion=issue.suggestion,
-        code_snippet=review.source_code[:4000] if review else "",
-    )
-
-    issue.ai_explanation = explanation
-
-    db.commit()
-    db.refresh(issue)
-
-    return {
-        "issue_id": str(issue.id),
-        "ai_explanation": explanation,
-    }
 
 
 @router.get("/reviews", response_model=list[ReviewHistoryItem])

@@ -1,11 +1,8 @@
 """API routes for AI explanations."""
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select  # pyright: ignore[reportMissingImports]
-from sqlalchemy.orm import (  # pyright: ignore[reportMissingImports]
-    Session,
-    selectinload,
-)
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import settings
 from app.core.database import get_db
@@ -23,16 +20,12 @@ router = APIRouter(
 )
 
 
-@router.post(
-    "/{issue_id}/explain",
-    response_model=AIExplanationResponse,
-)
+@router.post("/{issue_id}/explain", response_model=AIExplanationResponse)
 def explain_issue(
     issue_id: int,
+    force: bool = Query(default=False),
     db: Session = Depends(get_db),
 ):
-    """Generate and save AI explanation for an issue."""
-
     stmt = (
         select(Issue)
         .where(Issue.id == issue_id)
@@ -43,12 +36,11 @@ def explain_issue(
 
     if issue is None:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
+            status_code=404,
             detail=f"Issue {issue_id} not found.",
         )
 
-    # Return existing explanation
-    if issue.ai_explanation:
+    if issue.ai_explanation and not force:
         return AIExplanationResponse(
             issue_id=issue.id,
             ai_explanation=issue.ai_explanation,
@@ -70,7 +62,7 @@ def explain_issue(
         raise HTTPException(
             status_code=exc.status_code,
             detail=exc.message,
-        ) from exc
+        )
 
     issue.ai_explanation = explanation
 
@@ -79,7 +71,7 @@ def explain_issue(
 
     return AIExplanationResponse(
         issue_id=issue.id,
-        ai_explanation=issue.ai_explanation,
+        ai_explanation=explanation,
         model=settings.llm_model,
         cached=False,
     )
