@@ -129,11 +129,13 @@ def explain_issue(
             detail=f"Issue {issue_id} not found.",
         )
 
+    review = issue.review
+
     explanation = generate_ai_explanation(
         issue_title=issue.rule,
         issue_description=issue.message,
         suggestion=issue.suggestion,
-        code_snippet="",
+        code_snippet=review.source_code[:4000] if review else "",
     )
 
     issue.ai_explanation = explanation
