@@ -1,12 +1,36 @@
 """Gemini AI service for generating code review explanations."""
 
 import os
+from pathlib import Path
 
-from dotenv import load_dotenv
 from google import genai
 
 
-load_dotenv()
+def _load_env_file() -> None:
+    """Load GEMINI_API_KEY from a local .env file.
+
+    This loader does not require extra dependencies.
+    """
+    env_path = Path(__file__).resolve().parents[3] / ".env"
+
+    if not env_path.is_file():
+        return
+
+    for line in env_path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+
+        if key and key not in os.environ:
+            os.environ[key] = value
+
+
+_load_env_file()
 
 api_key = os.getenv("GEMINI_API_KEY")
 
@@ -50,9 +74,22 @@ Provide:
 3. Improved code example if needed
 """
 
-    response = client.models.generate_content(
-        model="gemini-3.8-flash",
-        contents=prompt,
-    )
+    try:
+        response = client.models.generate_content(
+            model="gemini-3.8-flash",
+            contents=prompt,
+        )
 
-    return response.text
+        if response.text:
+            return response.text
+
+        return "AI explanation was not generated. Please try again."
+
+    except Exception as error:
+        print(f"Gemini API error: {error}")
+
+        return (
+            "AI explanation is temporarily unavailable. "
+            "The issue was detected successfully, but Gemini could not "
+            "respond."
+        )
