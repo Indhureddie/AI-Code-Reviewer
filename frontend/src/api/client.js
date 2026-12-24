@@ -60,3 +60,9 @@ export function deleteReview(reviewId) {
         method: "DELETE",
     });
 }
+
+export function explainIssue(issueId) {
+    return request(`/api/v1/issues/${issueId}/explain`, {
+        method: "POST",
+    });
+}

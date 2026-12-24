@@ -1,8 +1,14 @@
+import { useState } from "react";
+import { explainIssue } from "../api/client";
+
 function formatRuleName(rule) {
     return rule.replaceAll("_", " ");
 }
 
 export default function ReviewResults({ review }) {
+    const [explainingIssueId, setExplainingIssueId] = useState(null);
+    const [localIssues, setLocalIssues] = useState(null);
+
     if (!review) {
         return (
             <section className="card empty-card">
@@ -15,8 +21,39 @@ export default function ReviewResults({ review }) {
         );
     }
 
-    const { filename, review_id: reviewId, language, summary, issues, created_at: createdAt } =
-        review;
+    const {
+        filename,
+        review_id: reviewId,
+        language,
+        summary,
+        issues,
+        created_at: createdAt,
+    } = review;
+
+    const displayedIssues = localIssues || issues;
+
+    async function handleExplain(issueId) {
+        setExplainingIssueId(issueId);
+
+        try {
+            const response = await explainIssue(issueId);
+
+            setLocalIssues((previous) =>
+                displayedIssues.map((issue) =>
+                    issue.id === issueId
+                        ? {
+                            ...issue,
+                            ai_explanation: response.ai_explanation,
+                        }
+                        : issue
+                )
+            );
+        } catch (error) {
+            alert(`AI explanation failed: ${error.message}`);
+        } finally {
+            setExplainingIssueId(null);
+        }
+    }
 
     return (
         <section className="card">
@@ -25,11 +62,13 @@ export default function ReviewResults({ review }) {
                     <h2>
                         Review Report: <span className="mono">{filename}</span>
                     </h2>
+
                     <p className="muted small">
                         {reviewId ? `Saved as #${reviewId}` : "Unsaved preview"} &middot; {language}
                         {createdAt ? ` · ${new Date(createdAt).toLocaleString()}` : ""}
                     </p>
                 </div>
+
                 <div className="meta-pills">
                     <span className="pill">{summary.lines_of_code} lines</span>
                     <span className="pill">{summary.functions_analyzed} functions</span>
@@ -41,27 +80,30 @@ export default function ReviewResults({ review }) {
                     <span className="stat-label">Total Issues</span>
                     <span className="stat-value">{summary.total_issues}</span>
                 </div>
+
                 <div className="stat-box stat-high">
                     <span className="stat-label">High</span>
                     <span className="stat-value">{summary.high}</span>
                 </div>
+
                 <div className="stat-box stat-medium">
                     <span className="stat-label">Medium</span>
                     <span className="stat-value">{summary.medium}</span>
                 </div>
+
                 <div className="stat-box stat-low">
                     <span className="stat-label">Low</span>
                     <span className="stat-value">{summary.low}</span>
                 </div>
             </div>
 
-            {issues.length === 0 ? (
+            {displayedIssues.length === 0 ? (
                 <div className="clean-banner">
                     No static analysis issues detected. Clean code!
                 </div>
             ) : (
                 <div className="issues-list">
-                    {issues.map((issue, index) => (
+                    {displayedIssues.map((issue, index) => (
                         <article
                             key={issue.id ?? `${issue.rule}-${issue.line}-${index}`}
                             className={`issue-card severity-${issue.severity}`}
@@ -71,23 +113,43 @@ export default function ReviewResults({ review }) {
                                     <span className={`badge badge-${issue.severity}`}>
                                         {issue.severity}
                                     </span>
-                                    <span className="badge badge-rule">{formatRuleName(issue.rule)}</span>
+
+                                    <span className="badge badge-rule">
+                                        {formatRuleName(issue.rule)}
+                                    </span>
                                 </div>
+
                                 <span className="line-badge">
                                     Line {issue.line}
                                     {issue.column ? `:${issue.column}` : ""}
                                 </span>
                             </div>
 
-                            <p className="issue-message">{issue.message}</p>
+                            <p className="issue-message">
+                                {issue.message}
+                            </p>
 
                             <div className="suggestion-box">
                                 <strong>Suggestion:</strong> {issue.suggestion}
                             </div>
 
+                            {!issue.ai_explanation && issue.id && (
+                                <button
+                                    type="button"
+                                    className="btn btn-primary"
+                                    onClick={() => handleExplain(issue.id)}
+                                    disabled={explainingIssueId === issue.id}
+                                >
+                                    {explainingIssueId === issue.id
+                                        ? "Generating..."
+                                        : "✨ Explain with AI"}
+                                </button>
+                            )}
+
                             {issue.ai_explanation && (
                                 <div className="ai-box">
-                                    <strong>AI Explanation:</strong> {issue.ai_explanation}
+                                    <strong>AI Explanation:</strong>
+                                    <p>{issue.ai_explanation}</p>
                                 </div>
                             )}
                         </article>
