@@ -12,7 +12,7 @@ from app.api.review import router as review_router
 from app.api.users import router as users_router
 from app.core.config import settings
 from app.core.database import Base, engine
-from app.models import db_models  # noqa: F401 - registers ORM models on Base.metadata
+from app.models import db_models  # noqa: F401 - registers ORM models
 
 
 @asynccontextmanager
@@ -25,7 +25,10 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
-    description="Automates the first stage of software code review using static analysis and AI explanations.",
+    description=(
+        "Automates the first stage of software code review using static "
+        "analysis and AI explanations."
+    ),
     debug=settings.debug,
     lifespan=lifespan,
 )
@@ -53,7 +56,7 @@ app.include_router(review_router)
 
 @app.get("/", tags=["Root"])
 def read_root() -> dict[str, str]:
-    """Welcome endpoint pointing developers to the health check and API docs."""
+    """Welcome endpoint pointing developers to health and API docs."""
     return {
         "message": f"Welcome to {settings.app_name}!",
         "docs": "/docs",
