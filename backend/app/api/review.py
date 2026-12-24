@@ -1,8 +1,11 @@
 """API routes for running code reviews and managing review history."""
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
-from sqlalchemy import select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy import select  # pyright: ignore[reportMissingImports]
+from sqlalchemy.orm import (  # pyright: ignore[reportMissingImports]
+    Session,
+    selectinload,
+)
 
 from app.core.database import get_db
 from app.models.db_models import Issue, Project, Review
@@ -53,7 +56,7 @@ def review_code(
     payload: ReviewRequest,
     db: Session = Depends(get_db),
 ) -> ReviewResponse:
-    """Analyze Python code, save the review and issues to PostgreSQL, and return the report."""
+    """Analyze Python code, save it and its issues, and return the report."""
 
     if payload.project_id is not None:
         project = db.get(Project, payload.project_id)
@@ -151,7 +154,9 @@ def explain_issue(
 
 @router.get("/reviews", response_model=list[ReviewHistoryItem])
 def list_reviews(
-    project_id: int | None = Query(default=None, description="Filter reviews by project ID."),
+    project_id: int | None = Query(
+        default=None,
+        description="Filter reviews by project ID."),
     limit: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_db),
 ) -> list[ReviewHistoryItem]:
