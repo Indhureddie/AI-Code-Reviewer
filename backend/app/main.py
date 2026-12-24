@@ -1,15 +1,28 @@
 """Main entry point for the AI-Assisted Code Review Platform API."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from app.api.health import router as health_router
 from app.api.review import router as review_router
 from app.core.config import settings
+from app.core.database import Base, engine
+from app.models import db_models  # noqa: F401 - registers ORM models on Base.metadata
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """Create database tables on startup if they do not exist yet."""
+    Base.metadata.create_all(bind=engine)
+    yield
+
 
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
     description="Automates the first stage of software code review using static analysis and AI explanations.",
     debug=settings.debug,
+    lifespan=lifespan,
 )
 
 # Register API route modules
@@ -24,5 +37,6 @@ def read_root() -> dict[str, str]:
         "message": f"Welcome to {settings.app_name}!",
         "docs": "/docs",
         "health": "/health",
+        "db_health": "/health/db",
         "review": "/api/v1/review",
     }

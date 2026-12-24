@@ -13,7 +13,12 @@ class Settings(BaseSettings):
     app_name: str = "AI-Assisted Code Review Platform"
     app_env: str = "development"
     debug: bool = True
-    app_version: str = "0.1.0"
+    app_version: str = "0.2.0"
+
+    # Overridden by DATABASE_URL in the root .env file
+    database_url: str = (
+        "postgresql+psycopg://postgres:postgres@localhost:5432/ai_code_reviewer"
+    )
 
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",
