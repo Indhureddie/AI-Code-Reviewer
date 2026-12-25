@@ -11,6 +11,7 @@ from app.api.issues import router as issues_router
 from app.api.projects import router as projects_router
 from app.api.review import router as review_router
 from app.api.users import router as users_router
+from app.api.github import router as github_router
 from app.core.config import settings
 from app.core.database import Base, engine
 from app.models import db_models  # noqa: F401 - registers ORM models
@@ -54,6 +55,7 @@ app.include_router(users_router)
 app.include_router(projects_router)
 app.include_router(review_router)
 app.include_router(issues_router)
+app.include_router(github_router)
 
 
 @app.get("/", tags=["Root"])
@@ -69,4 +71,5 @@ def read_root() -> dict[str, str]:
         "users": "/api/v1/users",
         "projects": "/api/v1/projects",
         "ai_explanations": "/api/v1/issues/{issue_id}/explain",
+        "github": "/api/v1/github",
     }
