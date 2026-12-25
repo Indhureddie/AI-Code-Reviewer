@@ -2,7 +2,18 @@
 
 A developer productivity platform that automates the first stage of software code review using **static code analysis (Python AST)**, **AI-powered explanations**, and **GitHub integration**.
 
-> **Status:** In active development (Step 1: Project Planning & Structure)
+## Status
+
+Phase 4 completed:
+- Python AST static analysis
+- PostgreSQL review history storage
+- React code review dashboard
+- Google Gemini AI-powered issue explanations
+- Cached AI explanations using PostgreSQL
+- Automated backend tests with mocked AI responses
+
+Currently working on:
+Phase 5 - GitHub repository and pull request integration
 
 ## Architecture
 
@@ -10,7 +21,7 @@ A developer productivity platform that automates the first stage of software cod
 - **Backend:** Python, FastAPI, Pydantic, SQLAlchemy
 - **Static Analysis:** Python AST
 - **Database:** PostgreSQL
-- **AI Engine:** LLM API integration for plain-English explanations & fix suggestions
+- **AI Engine**: Google Gemini integration for code issue explanations, fix suggestions, and cached responses
 - **Deployment:** Docker
 
 ## Project Structure
@@ -27,9 +38,9 @@ AI-Code-Reviewer/
 
 ## Roadmap
 
--  Phase 1: FastAPI backend & Python AST static code analyzer
--  Phase 2: PostgreSQL database & review history storage
--  Phase 3: React code review dashboard
--  Phase 4: AI explanations & improvement suggestions
--  Phase 5: GitHub repository & pull request integration
--  Phase 6: Dockerization & cloud deployment
+Phase 1: FastAPI backend & Python AST static code analyzer ✅
+Phase 2: PostgreSQL database & review history storage ✅
+Phase 3: React code review dashboard ✅
+Phase 4: Gemini AI explanations & improvement suggestions ✅
+Phase 5: GitHub repository & pull request integration 🚧
+Phase 6: Dockerization & cloud deployment
