@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { explainIssue } from "../api/client";
 
 function formatRuleName(rule) {
@@ -7,7 +7,11 @@ function formatRuleName(rule) {
 
 export default function ReviewResults({ review }) {
     const [explainingIssueId, setExplainingIssueId] = useState(null);
-    const [localIssues, setLocalIssues] = useState(review?.issues || []);
+    const [localIssues, setLocalIssues] = useState([]);
+
+    useEffect(() => {
+        setLocalIssues(review?.issues || []);
+    }, [review]);
 
     if (!review) {
         return (
@@ -26,11 +30,8 @@ export default function ReviewResults({ review }) {
         review_id: reviewId,
         language,
         summary,
-        issues,
         created_at: createdAt,
     } = review;
-
-    const displayedIssues = localIssues.length > 0 ? localIssues : issues;
 
     async function handleExplain(issueId) {
         setExplainingIssueId(issueId);
@@ -40,7 +41,7 @@ export default function ReviewResults({ review }) {
 
             setLocalIssues((previous) =>
                 previous.map((issue) =>
-                    issue.id === issueId
+                    Number(issue.id) === Number(issueId)
                         ? {
                             ...issue,
                             ai_explanation: response.ai_explanation,
@@ -48,6 +49,7 @@ export default function ReviewResults({ review }) {
                         : issue
                 )
             );
+
         } catch (error) {
             alert(`AI explanation failed: ${error.message}`);
         } finally {
@@ -97,13 +99,13 @@ export default function ReviewResults({ review }) {
                 </div>
             </div>
 
-            {displayedIssues.length === 0 ? (
+            {localIssues.length === 0 ? (
                 <div className="clean-banner">
                     No static analysis issues detected. Clean code!
                 </div>
             ) : (
                 <div className="issues-list">
-                    {displayedIssues.map((issue, index) => (
+                    {localIssues.map((issue, index) => (
                         <article
                             key={issue.id ?? `${issue.rule}-${issue.line}-${index}`}
                             className={`issue-card severity-${issue.severity}`}
