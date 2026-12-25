@@ -75,3 +75,22 @@ export function explainIssue(issueId) {
         method: "POST",
     });
 }
+
+export function fetchGitHubRepo(owner, repo) {
+    return request(
+        `/api/v1/github/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`
+    );
+}
+
+export function fetchGitHubPulls(owner, repo, state = "open") {
+    return request(
+        `/api/v1/github/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/pulls?state=${state}`
+    );
+}
+
+export function analyzeGitHubPR(payload) {
+    return request("/api/v1/github/analyze-pr", {
+        method: "POST",
+        body: JSON.stringify(payload),
+    });
+}

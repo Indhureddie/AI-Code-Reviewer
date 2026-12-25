@@ -3,16 +3,19 @@ import {
   checkHealth,
   deleteReview,
   clearReviews,
+  explainIssue,
   fetchReviewDetail,
   fetchReviews,
   submitReview,
 } from "./api/client";
 import CodeInputPanel from "./components/CodeInputPanel";
+import GitHubPanel from "./components/GitHubPanel";
 import HistorySidebar from "./components/HistorySidebar";
 import ReviewResults from "./components/ReviewResults";
 import "./App.css";
 
 export default function App() {
+  const [activeTab, setActiveTab] = useState("editor");
   const [apiStatus, setApiStatus] = useState("checking");
   const [code, setCode] = useState("");
   const [filename, setFilename] = useState("snippet.py");
@@ -23,6 +26,8 @@ export default function App() {
   const [history, setHistory] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+  const [explainingIssueId, setExplainingIssueId] = useState(null);
+  const [explainErrors, setExplainErrors] = useState({});
   const [error, setError] = useState("");
 
   async function loadHistory() {
@@ -54,6 +59,7 @@ export default function App() {
 
   async function handleSubmitReview() {
     setError("");
+    setExplainErrors({});
     setIsSubmitting(true);
 
     try {
@@ -76,6 +82,7 @@ export default function App() {
 
   async function handleSelectHistory(reviewId) {
     setError("");
+    setExplainErrors({});
 
     try {
       const detail = await fetchReviewDetail(reviewId);
@@ -83,6 +90,7 @@ export default function App() {
       setCurrentReview(detail);
       setCode(detail.source_code);
       setFilename(detail.filename);
+      setActiveTab("editor");
     } catch (err) {
       setError(`Could not load review #${reviewId}: ${err.message}`);
     }
@@ -119,6 +127,35 @@ export default function App() {
     }
   }
 
+  async function handleExplainIssue(issueId, force = false) {
+    setExplainingIssueId(issueId);
+    setExplainErrors((prev) => ({ ...prev, [issueId]: null }));
+
+    try {
+      const data = await explainIssue(issueId, force);
+
+      setCurrentReview((prev) => {
+        if (!prev) return prev;
+
+        return {
+          ...prev,
+          issues: prev.issues.map((item) =>
+            item.id === issueId
+              ? { ...item, ai_explanation: data.ai_explanation }
+              : item
+          ),
+        };
+      });
+    } catch (err) {
+      setExplainErrors((prev) => ({
+        ...prev,
+        [issueId]: err.message,
+      }));
+    } finally {
+      setExplainingIssueId(null);
+    }
+  }
+
   return (
     <div className="app-shell">
       <header className="top-bar">
@@ -130,7 +167,7 @@ export default function App() {
           <div>
             <h1>AI-Assisted Code Review Platform</h1>
             <p className="muted small">
-              Static Python AST Analysis &middot; PostgreSQL Review History
+              Static Python AST · Gemini AI Explanations · GitHub PR Review
             </p>
           </div>
         </div>
@@ -158,21 +195,53 @@ export default function App() {
         />
 
         <div className="main-column">
-          <CodeInputPanel
-            code={code}
-            setCode={setCode}
-            filename={filename}
-            setFilename={setFilename}
-            maxFunctionLines={maxFunctionLines}
-            setMaxFunctionLines={setMaxFunctionLines}
-            maxComplexity={maxComplexity}
-            setMaxComplexity={setMaxComplexity}
-            onSubmit={handleSubmitReview}
-            isSubmitting={isSubmitting}
-            error={error}
-          />
+          <div className="tab-bar">
+            <button
+              type="button"
+              className={`tab-btn ${activeTab === "editor" ? "active" : ""}`}
+              onClick={() => setActiveTab("editor")}
+            >
+              Code Editor
+            </button>
 
-          <ReviewResults review={currentReview} />
+            <button
+              type="button"
+              className={`tab-btn ${activeTab === "github" ? "active" : ""}`}
+              onClick={() => setActiveTab("github")}
+            >
+              GitHub PR Review
+            </button>
+          </div>
+
+          {activeTab === "editor" ? (
+            <>
+              <CodeInputPanel
+                code={code}
+                setCode={setCode}
+                filename={filename}
+                setFilename={setFilename}
+                maxFunctionLines={maxFunctionLines}
+                setMaxFunctionLines={setMaxFunctionLines}
+                maxComplexity={maxComplexity}
+                setMaxComplexity={setMaxComplexity}
+                onSubmit={handleSubmitReview}
+                isSubmitting={isSubmitting}
+                error={error}
+              />
+
+              <ReviewResults
+                review={currentReview}
+                onExplainIssue={handleExplainIssue}
+                explainingIssueId={explainingIssueId}
+                explainErrors={explainErrors}
+              />
+            </>
+          ) : (
+            <GitHubPanel
+              onAnalyzed={loadHistory}
+              onOpenSavedReview={handleSelectHistory}
+            />
+          )}
         </div>
       </main>
     </div>
