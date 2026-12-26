@@ -97,22 +97,64 @@ AI-Code-Reviewer/
 
 ## Quick Start (Option 1: Docker Compose - Tested Locally)
 
-1. Copy `.env.example` to `.env` and fill in your secrets:
-   - `POSTGRES_PASSWORD` (any local password for the Docker DB)
-   - `LLM_API_KEY` (free key from Google AI Studio)
-   - `GITHUB_TOKEN` (optional — required only for private repos or posting PR comments)
-2. Start the entire stack:
+### Prerequisites
 
-> Requires Docker Desktop with WSL 2 enabled on Windows.
+Make sure you have installed:
+- **Git**
+- **Docker Desktop** (with **WSL 2** enabled on Windows)
 
-   ```bash
-   docker compose up --build
-   ```
-   
-3. Open:
-   - **Frontend Dashboard:** `http://localhost:3000`
-   - **FastAPI Swagger Docs:** `http://localhost:8000/docs`
-   - **Database Health Check:** `http://localhost:8000/health/db`
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/Indhureddie/AI-Code-Reviewer.git
+cd AI-Code-Reviewer
+```
+
+### 2. Configure environment variables
+
+Create your local `.env` file from the template:
+
+```powershell
+# Windows (PowerShell / Command Prompt)
+copy .env.example .env
+
+# macOS / Linux
+cp .env.example .env
+```
+
+Open `.env` and update your values:
+
+```env
+POSTGRES_PASSWORD=your_password_here
+LLM_API_KEY=your_gemini_api_key_here
+GITHUB_TOKEN=your_github_token_here
+```
+
+**Notes:**
+- `POSTGRES_PASSWORD` can be any local password for the Docker database.
+- `LLM_API_KEY` (free key from Google AI Studio) is required for AI explanations.
+- `GITHUB_TOKEN` is optional and only required for private repos or posting PR comments.
+
+### 3. Start the application
+
+Make sure Docker Desktop is running, then run:
+
+```bash
+docker compose up --build
+```
+
+Docker will automatically build and start:
+- **React frontend** (served by Nginx)
+- **FastAPI backend**
+- **PostgreSQL database**
+
+### 4. Open the application
+
+- **Frontend Dashboard:** http://localhost:3000
+- **FastAPI Swagger Documentation:** http://localhost:8000/docs
+- **Database Health Check:** http://localhost:8000/health/db
+
+*(To stop all containers later, press `Ctrl + C` and run `docker compose down`.)*
 
 ---
 
@@ -135,7 +177,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`.
+Open http://localhost:5173.
 
 ---
 
