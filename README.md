@@ -95,7 +95,21 @@ AI-Code-Reviewer/
 
 ---
 
-## Quick Start (Option 1: Docker Compose - Tested Locally)
+## Quick Start (Docker Compose - Tested Locally)
+
+### Prerequisites
+
+Make sure you have installed:
+
+- Git
+- Docker Desktop (with WSL 2 enabled on Windows)
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/Indhureddie/AI-Code-Reviewer.git
+
+cd AI-Code-Reviewer
 
 ### Prerequisites
 
