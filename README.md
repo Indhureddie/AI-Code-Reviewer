@@ -95,7 +95,7 @@ AI-Code-Reviewer/
 
 ---
 
-## Quick Start (Option 1: Docker Compose - Ready, Not Yet Tested Locally)
+## Quick Start (Option 1: Docker Compose - Tested Locally)
 
 1. Copy `.env.example` to `.env` and fill in your secrets:
    - `POSTGRES_PASSWORD` (any local password for the Docker DB)
