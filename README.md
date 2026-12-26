@@ -57,11 +57,11 @@ flowchart TD
 
 ## Screenshots
 
-*(Capture these from your running app, save them inside `docs/`, and they will render automatically on GitHub!)*
+*(Captured from the running application and stored inside `docs/`.)*
 
 | Code Review Dashboard | AI Explanation | GitHub PR Review |
 | :---: | :---: | :---: |
-| ![Dashboard](docs/dashboard.png) | ![AI Explanation](docs/ai-explanation.png) | ![GitHub PR](docs/github-pr-review.png) |
+| ![Dashboard](docs/dashboard.png) | ![AI Explanation](docs/ai-explanation.png) | ![GitHub PR Review](docs/github-pr-review.png) |
 
 ---
 
