@@ -52,9 +52,30 @@ def generate_ai_explanation(
     """
 
     prompt = f"""
-You are an expert Python code reviewer.
+You are a professional Python code reviewer for a software engineering team.
 
-Explain this issue clearly for a beginner developer.
+Analyze the issue and provide a concise code review response.
+
+Follow this exact format:
+
+## Issue
+Briefly describe the problem.
+
+## Impact
+Explain why this matters in production code. Keep it to 1-2 sentences.
+
+## Fix
+Explain the recommended fix briefly.
+
+## Suggested Change
+Show a small code diff or corrected code snippet if applicable.
+
+Rules:
+- Do not greet the user.
+- Do not use motivational phrases.
+- Do not write long tutorials.
+- Keep the response under 250 words.
+- Focus on practical developer feedback.
 
 Issue:
 {issue_title}
@@ -67,11 +88,6 @@ Suggestion:
 
 Code:
 {code_snippet}
-
-Provide:
-1. Why this is a problem
-2. How to fix it
-3. Improved code example if needed
 """
 
     try:
